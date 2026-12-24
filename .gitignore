@@ -192,3 +192,8 @@ _Pvt_Extensions
 # FAKE - F# Make
 .fake/
 
+
+# Build outputs (Make / CMake / Visual Studio Open Folder)
+build/
+out/
+build_error.log

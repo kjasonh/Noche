@@ -172,7 +172,7 @@ void Lexer::scanString() {
     }
 
     advance(); // closing double quotes
-    addToken(TokenType::STRING_LITERAL, value);
+    addToken(TokenType::LITERAL_STRING, value);
 }
 
 /**
@@ -192,9 +192,9 @@ void Lexer::scanNumber() {
 
     std::string text = source_.substr(start_, current_ - start_);
     if (isFloat) {
-        addToken(TokenType::FLOAT_LITERAL, std::stod(text));
+        addToken(TokenType::LITERAL_FLOAT, std::stod(text));
     } else {
-        addToken(TokenType::INT_LITERAL, static_cast<int64_t>(std::stoll(text)));
+        addToken(TokenType::LITERAL_INT, static_cast<int64_t>(std::stoll(text)));
     }
 }
 

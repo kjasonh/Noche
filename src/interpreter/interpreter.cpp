@@ -1,0 +1,301 @@
+#include "interpreter/interpreter.h"
+#include <iostream>
+
+Interpreter::Interpreter() : globals_(nullptr), env_(&globals_) {}
+
+void Interpreter::run(std::vector<StmtPtr>& statements) {
+    env_ = &globals_;
+    collectFunctions(statements);
+    for (auto& stmt : statements) {
+        // 함수 선언 자체는 이미 collectFunctions()에서 등록 끝났으므로 실행 스킵
+        if (dynamic_cast<FuncDeclStmt*>(stmt.get())) continue;
+        execute(*stmt);
+    }
+}
+
+void Interpreter::collectFunctions(const std::vector<StmtPtr>& statements) {
+    for (auto& stmt : statements) {
+        if (auto* fn = dynamic_cast<FuncDeclStmt*>(stmt.get())) {
+            functions_[fn->name.lexeme] = fn;
+        }
+    }
+}
+
+std::optional<Value> Interpreter::getGlobal(const std::string& name) const {
+    return globals_.get(name);
+}
+
+Value Interpreter::evaluate(Expr& e) {
+    e.accept(*this);
+    return currentValue_;
+}
+
+void Interpreter::execute(Stmt& s) {
+    s.accept(*this);
+}
+
+void Interpreter::executeBlock(BlockStmt& block, Environment& blockEnv) {
+    Environment* previous = env_;
+    env_ = &blockEnv;
+    try {
+        for (auto& stmt : block.statements) {
+            execute(*stmt);
+        }
+    } catch (...) {
+        env_ = previous; // return이나 에러로 빠져나가도 스코프는 반드시 복원
+        throw;
+    }
+    env_ = previous;
+}
+
+void Interpreter::runtimeError(int line, const std::string& message) {
+    throw RuntimeError("[line " + std::to_string(line) + "] 런타임 에러: " + message);
+}
+
+void Interpreter::runtimeError(const std::string& message) {
+    throw RuntimeError("런타임 에러: " + message);
+}
+
+bool Interpreter::isTruthy(const Value& v) {
+    if (std::holds_alternative<bool>(v)) return std::get<bool>(v);
+    if (std::holds_alternative<std::monostate>(v)) return false;
+    return true; // 조건식 자리는 타입체커가 bool만 허용하므로 이론상 여기 안 옴
+}
+
+bool Interpreter::valuesEqual(const Value& a, const Value& b) {
+    if (a.index() != b.index()) return false;
+    if (std::holds_alternative<int64_t>(a)) return std::get<int64_t>(a) == std::get<int64_t>(b);
+    if (std::holds_alternative<double>(a)) return std::get<double>(a) == std::get<double>(b);
+    if (std::holds_alternative<bool>(a)) return std::get<bool>(a) == std::get<bool>(b);
+    if (std::holds_alternative<std::string>(a)) return std::get<std::string>(a) == std::get<std::string>(b);
+    return true; // 둘 다 monostate
+}
+
+// ============ 표현식 ============
+
+void Interpreter::visitLiteralExpr(LiteralExpr& e) {
+    if (std::holds_alternative<int64_t>(e.value)) currentValue_ = std::get<int64_t>(e.value);
+    else if (std::holds_alternative<double>(e.value)) currentValue_ = std::get<double>(e.value);
+    else if (std::holds_alternative<std::string>(e.value)) currentValue_ = std::get<std::string>(e.value);
+    else if (std::holds_alternative<bool>(e.value)) currentValue_ = std::get<bool>(e.value);
+    else currentValue_ = std::monostate{};
+}
+
+void Interpreter::visitVarExpr(VarExpr& e) {
+    auto found = env_->get(e.name.lexeme);
+    if (!found) {
+        runtimeError(e.name.line, "정의되지 않은 변수 '" + e.name.lexeme + "' 입니다.");
+    }
+    currentValue_ = *found;
+}
+
+void Interpreter::visitAssignExpr(AssignExpr& e) {
+    Value v = evaluate(*e.value);
+    if (!env_->assign(e.name.lexeme, v)) {
+        runtimeError(e.name.line, "정의되지 않은 변수 '" + e.name.lexeme + "' 에 대입할 수 없습니다.");
+    }
+    currentValue_ = v;
+}
+
+void Interpreter::visitGroupingExpr(GroupingExpr& e) {
+    currentValue_ = evaluate(*e.expression);
+}
+
+void Interpreter::visitLogicalExpr(LogicalExpr& e) {
+    Value left = evaluate(*e.left);
+    if (e.op.type == TokenType::OR_OR) {
+        if (isTruthy(left)) { currentValue_ = left; return; } // short-circuit: 왼쪽이 true면 오른쪽 평가 안 함
+        currentValue_ = evaluate(*e.right);
+        return;
+    }
+    // AND_AND
+    if (!isTruthy(left)) { currentValue_ = left; return; } // short-circuit: 왼쪽이 false면 오른쪽 평가 안 함
+    currentValue_ = evaluate(*e.right);
+}
+
+void Interpreter::visitUnaryExpr(UnaryExpr& e) {
+    Value right = evaluate(*e.right);
+
+    if (e.op.type == TokenType::MINUS) {
+        if (std::holds_alternative<int64_t>(right)) { currentValue_ = -std::get<int64_t>(right); return; }
+        if (std::holds_alternative<double>(right)) { currentValue_ = -std::get<double>(right); return; }
+        runtimeError(e.op.line, "단항 '-' 는 숫자에만 사용할 수 있습니다.");
+    }
+
+    if (e.op.type == TokenType::BANG) {
+        currentValue_ = !isTruthy(right);
+        return;
+    }
+
+    runtimeError(e.op.line, "알 수 없는 단항 연산자입니다.");
+}
+
+void Interpreter::visitBinaryExpr(BinaryExpr& e) {
+    Value left = evaluate(*e.left);
+    Value right = evaluate(*e.right);
+    TokenType op = e.op.type;
+
+    bool bothInt = std::holds_alternative<int64_t>(left) && std::holds_alternative<int64_t>(right);
+    bool bothFloat = std::holds_alternative<double>(left) && std::holds_alternative<double>(right);
+    bool bothString = std::holds_alternative<std::string>(left) && std::holds_alternative<std::string>(right);
+
+    switch (op) {
+        case TokenType::PLUS:
+            if (bothInt) { currentValue_ = std::get<int64_t>(left) + std::get<int64_t>(right); return; }
+            if (bothFloat) { currentValue_ = std::get<double>(left) + std::get<double>(right); return; }
+            if (bothString) { currentValue_ = std::get<std::string>(left) + std::get<std::string>(right); return; }
+            runtimeError(e.op.line, "'+' 피연산자 타입이 올바르지 않습니다.");
+
+        case TokenType::MINUS:
+            if (bothInt) { currentValue_ = std::get<int64_t>(left) - std::get<int64_t>(right); return; }
+            if (bothFloat) { currentValue_ = std::get<double>(left) - std::get<double>(right); return; }
+            runtimeError(e.op.line, "'-' 피연산자 타입이 올바르지 않습니다.");
+
+        case TokenType::STAR:
+            if (bothInt) { currentValue_ = std::get<int64_t>(left) * std::get<int64_t>(right); return; }
+            if (bothFloat) { currentValue_ = std::get<double>(left) * std::get<double>(right); return; }
+            runtimeError(e.op.line, "'*' 피연산자 타입이 올바르지 않습니다.");
+
+        case TokenType::SLASH:
+            if (bothInt) {
+                if (std::get<int64_t>(right) == 0) runtimeError(e.op.line, "정수 나눗셈에서 0으로 나눌 수 없습니다.");
+                currentValue_ = std::get<int64_t>(left) / std::get<int64_t>(right);
+                return;
+            }
+            if (bothFloat) {
+                currentValue_ = std::get<double>(left) / std::get<double>(right);
+                return;
+            }
+            runtimeError(e.op.line, "'/' 피연산자 타입이 올바르지 않습니다.");
+
+        case TokenType::PERCENT:
+            if (bothInt) {
+                if (std::get<int64_t>(right) == 0) runtimeError(e.op.line, "'%' 연산에서 0으로 나눌 수 없습니다.");
+                currentValue_ = std::get<int64_t>(left) % std::get<int64_t>(right);
+                return;
+            }
+            runtimeError(e.op.line, "'%' 는 int 끼리만 사용할 수 있습니다.");
+
+        case TokenType::LESS:
+            if (bothInt) { currentValue_ = std::get<int64_t>(left) < std::get<int64_t>(right); return; }
+            if (bothFloat) { currentValue_ = std::get<double>(left) < std::get<double>(right); return; }
+            runtimeError(e.op.line, "'<' 비교 타입이 올바르지 않습니다.");
+
+        case TokenType::LESS_EQUAL:
+            if (bothInt) { currentValue_ = std::get<int64_t>(left) <= std::get<int64_t>(right); return; }
+            if (bothFloat) { currentValue_ = std::get<double>(left) <= std::get<double>(right); return; }
+            runtimeError(e.op.line, "'<=' 비교 타입이 올바르지 않습니다.");
+
+        case TokenType::GREATER:
+            if (bothInt) { currentValue_ = std::get<int64_t>(left) > std::get<int64_t>(right); return; }
+            if (bothFloat) { currentValue_ = std::get<double>(left) > std::get<double>(right); return; }
+            runtimeError(e.op.line, "'>' 비교 타입이 올바르지 않습니다.");
+
+        case TokenType::GREATER_EQUAL:
+            if (bothInt) { currentValue_ = std::get<int64_t>(left) >= std::get<int64_t>(right); return; }
+            if (bothFloat) { currentValue_ = std::get<double>(left) >= std::get<double>(right); return; }
+            runtimeError(e.op.line, "'>=' 비교 타입이 올바르지 않습니다.");
+
+        case TokenType::EQUAL_EQUAL:
+            currentValue_ = valuesEqual(left, right);
+            return;
+
+        case TokenType::BANG_EQUAL:
+            currentValue_ = !valuesEqual(left, right);
+            return;
+
+        default:
+            runtimeError(e.op.line, "알 수 없는 이항 연산자입니다.");
+    }
+}
+
+void Interpreter::visitCallExpr(CallExpr& e) {
+    // print(a, b, c) : 인자들을 공백으로 이어붙여 출력하고 개행. 반환값 없음.
+    if (e.callee.lexeme == "print") {
+        std::string out;
+        for (size_t i = 0; i < e.arguments.size(); i++) {
+            if (i > 0) out += " ";
+            out += valueToString(evaluate(*e.arguments[i]));
+        }
+        std::cout << out << std::endl;
+        currentValue_ = std::monostate{};
+        return;
+    }
+
+    auto it = functions_.find(e.callee.lexeme);
+    if (it == functions_.end()) {
+        runtimeError(e.callee.line, "정의되지 않은 함수 '" + e.callee.lexeme + "' 입니다.");
+    }
+    FuncDeclStmt* fn = it->second;
+
+    std::vector<Value> argVals;
+    argVals.reserve(e.arguments.size());
+    for (auto& argExpr : e.arguments) {
+        argVals.push_back(evaluate(*argExpr));
+    }
+
+    // 클로저 없음: 호출 시점의 지역 환경이 아니라 항상 전역(globals_)만 부모로 삼는다.
+    Environment callEnv(&globals_);
+    for (size_t i = 0; i < fn->params.size() && i < argVals.size(); i++) {
+        callEnv.define(fn->params[i].name.lexeme, argVals[i]);
+    }
+
+    Environment* previous = env_;
+    env_ = &callEnv;
+
+    Value result = std::monostate{}; // return 없이 끝나면 void
+
+    try {
+        fn->body->accept(*this); // body는 항상 BlockStmt -> visitBlockStmt가 처리
+    } catch (ReturnSignal& ret) {
+        result = ret.value;
+        env_ = previous;
+        currentValue_ = result;
+        return;
+    }
+
+    env_ = previous;
+    currentValue_ = result;
+}
+
+// ============ 문장 ============
+
+void Interpreter::visitExprStmt(ExprStmt& s) {
+    evaluate(*s.expression); // 결과는 버림 (부작용 목적)
+}
+
+void Interpreter::visitVarDeclStmt(VarDeclStmt& s) {
+    Value v = evaluate(*s.initializer);
+    env_->define(s.name.lexeme, v);
+}
+
+void Interpreter::visitBlockStmt(BlockStmt& s) {
+    Environment blockEnv(env_);
+    executeBlock(s, blockEnv);
+}
+
+void Interpreter::visitIfStmt(IfStmt& s) {
+    if (isTruthy(evaluate(*s.condition))) {
+        execute(*s.thenBranch);
+    } else if (s.elseBranch) {
+        execute(*s.elseBranch);
+    }
+}
+
+void Interpreter::visitWhileStmt(WhileStmt& s) {
+    while (isTruthy(evaluate(*s.condition))) {
+        execute(*s.body);
+    }
+}
+
+void Interpreter::visitFuncDeclStmt(FuncDeclStmt&) {
+    // 아무 것도 안 함: 함수 등록은 run() 이전에 collectFunctions()에서 이미 끝남
+}
+
+void Interpreter::visitReturnStmt(ReturnStmt& s) {
+    Value v = std::monostate{};
+    if (s.value) {
+        v = evaluate(*s.value);
+    }
+    throw ReturnSignal{v}; // 예외로 여러 단계 함수 호출을 한 번에 빠져나감
+}

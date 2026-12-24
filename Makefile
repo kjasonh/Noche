@@ -1,0 +1,28 @@
+CXX := g++
+CXXFLAGS := -std=c++17 -Wall -Wextra -Iinclude
+BUILD_DIR := build
+TARGET := $(BUILD_DIR)/noche
+
+# src/ 아래 모든 하위 디렉토리(lexer/, parser/, semantic/, interpreter/)를 재귀적으로 탐색.
+# 새 역할별 폴더나 파일을 추가해도 Makefile을 수정할 필요 없이 자동으로 빌드에 포함됨.
+SRCS := $(shell find src -name '*.cpp')
+OBJS := $(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SRCS))
+
+.PHONY: all clean run
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+# src/lexer/lexer.cpp -> build/lexer/lexer.o 처럼 원래 하위 디렉토리 구조를 build/ 안에서도 그대로 유지
+$(BUILD_DIR)/%.o: src/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+# ./noche examples/factorial.nch 처럼 실행
+run: all
+	$(TARGET)
+
+clean:
+	rm -rf $(BUILD_DIR)

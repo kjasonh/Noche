@@ -1,0 +1,3 @@
+--- Parser errors ---
+[line 2] error: at 'fn': functions can only be declared at top level (nested functions are not supported).
+[line 5] error: at '}': expected expression.

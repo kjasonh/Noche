@@ -1,0 +1,25 @@
+let x = 1;
+{
+    let x = 2;
+    print("inner", x);
+    {
+        let x = 3;
+        print("innermost", x);
+    }
+    print("inner again", x);
+}
+print("outer", x);
+
+let i = 0;
+while i < 3 {
+    let sq = i * i;
+    print(i, sq);
+    i = i + 1;
+}
+
+fn readGlobal() -> int {
+    return x;
+}
+print(readGlobal());
+x = 10;
+print(readGlobal());

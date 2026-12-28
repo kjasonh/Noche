@@ -1,0 +1,4 @@
+--- Type errors ---
+[line 2] type error: '%' requires int operands (float % float).
+[line 3] type error: '%' requires int operands (int % float).
+[line 4] type error: '%' requires int operands (float % int).

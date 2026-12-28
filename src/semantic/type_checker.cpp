@@ -118,7 +118,6 @@ void TypeChecker::visitBinaryExpr(BinaryExpr& e) {
         case TokenType::MINUS:
         case TokenType::STAR:
         case TokenType::SLASH:
-        case TokenType::PERCENT:
             if (isNumeric(lt) && lt == rt) {
                 currentExprType_ = lt;
                 return;
@@ -126,6 +125,19 @@ void TypeChecker::visitBinaryExpr(BinaryExpr& e) {
             if (!eitherUnknown) {
                 error(e.op.line, "'" + e.op.lexeme + "' requires two numbers of the same type (" +
                       valueTypeToString(lt) + " " + e.op.lexeme + " " + valueTypeToString(rt) + "). There are no implicit conversions.");
+            }
+            currentExprType_ = ValueType::UNKNOWN;
+            return;
+
+        // % 는 int 끼리만 허용한다 (float % float 를 런타임이 아니라 여기서 막는다)
+        case TokenType::PERCENT:
+            if (lt == ValueType::INT && rt == ValueType::INT) {
+                currentExprType_ = ValueType::INT;
+                return;
+            }
+            if (!eitherUnknown) {
+                error(e.op.line, "'%' requires int operands (" +
+                      valueTypeToString(lt) + " % " + valueTypeToString(rt) + ").");
             }
             currentExprType_ = ValueType::UNKNOWN;
             return;
@@ -199,7 +211,10 @@ void TypeChecker::visitCallExpr(CallExpr& e) {
     // print는 내장 함수: 인자 개수/타입 제한 없음, 반환값 없음(void)
     if (e.callee.lexeme == "print") {
         for (auto& arg : e.arguments) {
-            typeOf(*arg); // 각 인자는 타입만 계산해두고(에러 있으면 잡힘) 제약은 없음
+            // 인자 개수/타입 제약은 없지만, 값이 없는 void 호출 결과는 출력할 수 없다
+            if (typeOf(*arg) == ValueType::VOID) {
+                error(e.callee.line, "cannot print a void value.");
+            }
         }
         currentExprType_ = ValueType::VOID;
         return;
@@ -244,6 +259,11 @@ void TypeChecker::visitExprStmt(ExprStmt& s) {
 void TypeChecker::visitVarDeclStmt(VarDeclStmt& s) {
     ValueType initType = typeOf(*s.initializer);
     ValueType declaredType;
+
+    if (initType == ValueType::VOID) {
+        error(s.name.line, "cannot initialize variable '" + s.name.lexeme + "' with a void value.");
+        initType = ValueType::UNKNOWN; // 연쇄 에러 방지: 이후 비교/추론에서는 UNKNOWN 으로 취급
+    }
 
     if (s.type.present) {
         declaredType = fromTypeAnnotation(s.type);
@@ -295,7 +315,10 @@ void TypeChecker::visitFuncDeclStmt(FuncDeclStmt& s) {
 
     symbols_.pushScope();
     for (auto& param : s.params) {
-        symbols_.declare(param.name.lexeme, fromTypeAnnotation(param.type));
+        if (!symbols_.declare(param.name.lexeme, fromTypeAnnotation(param.type))) {
+            error(param.name.line, "duplicate parameter '" + param.name.lexeme +
+                  "' in function '" + s.name.lexeme + "'.");
+        }
     }
     s.body->accept(*this); // BlockStmt라 내부에서 스코프를 한 번 더 열지만 문제 없음
     symbols_.popScope();
@@ -307,6 +330,8 @@ void TypeChecker::visitFuncDeclStmt(FuncDeclStmt& s) {
 void TypeChecker::visitReturnStmt(ReturnStmt& s) {
     if (functionDepth_ == 0) {
         error(s.keyword.line, "'return' outside of a function.");
+        if (s.value) typeOf(*s.value); // 반환식 안의 에러는 계속 잡되, 반환 타입 검사는 하지 않는다
+        return;
     }
 
     if (s.value) {

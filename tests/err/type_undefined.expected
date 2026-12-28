@@ -1,0 +1,4 @@
+--- Type errors ---
+[line 1] type error: undefined variable 'zz'.
+[line 2] type error: undefined function 'undefinedFn'.
+[line 3] type error: cannot assign to undefined variable 'zz'.

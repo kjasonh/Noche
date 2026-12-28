@@ -1,0 +1,5 @@
+fn nothing() {
+}
+print(nothing());
+print("a", nothing(), "b");
+print("fine");

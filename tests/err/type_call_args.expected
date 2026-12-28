@@ -1,0 +1,4 @@
+--- Type errors ---
+[line 4] type error: function 'f' expects 2 argument(s) but got 1.
+[line 5] type error: function 'f' argument 2 must be string but got int.
+[line 6] type error: function 'f' expects 2 argument(s) but got 3.

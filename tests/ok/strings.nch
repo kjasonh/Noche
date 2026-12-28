@@ -1,0 +1,7 @@
+let a = "Hello";
+let b = "Noche";
+print(a + ", " + b + "!");
+print("한글 문자열", "ok");
+print("a" == "a", "a" != "b", "a" == "b");
+let empty = "";
+print("[" + empty + "]");

@@ -1,0 +1,5 @@
+--- Type errors ---
+[line 1] type error: variable 'a' is declared as int but its initializer is float.
+[line 2] type error: '+' requires two numbers of the same type or two strings (int + float).
+[line 3] type error: variable 'c' is declared as string but its initializer is int.
+[line 5] type error: variable 'd' has type int but is assigned a string value.

@@ -1,0 +1,3 @@
+--- Parser errors ---
+[line 2] error: at 'let': expected ';' after statement.
+[line 3] error: at 'b': expected ')' after arguments.

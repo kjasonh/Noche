@@ -1,0 +1,22 @@
+fn factorial(n: int) -> int {
+    if n <= 1 {
+        return 1;
+    }
+    return n * factorial(n - 1);
+}
+
+fn fib(n: int) -> int {
+    if n <= 1 {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+print("factorial(5) =", factorial(5));
+print("fib(10) =", fib(10));
+
+let i = 0;
+while i < 5 {
+    print("i =", i);
+    i = i + 1;
+}

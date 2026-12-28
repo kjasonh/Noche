@@ -1,0 +1,3 @@
+--- Type errors ---
+[line 3] type error: cannot print a void value.
+[line 4] type error: cannot print a void value.

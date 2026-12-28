@@ -1,0 +1,6 @@
+fn nothing() {
+    print("side effect");
+}
+let v = nothing();
+let x: int = nothing();
+let ok = 1;

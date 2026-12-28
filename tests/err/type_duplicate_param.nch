@@ -1,0 +1,8 @@
+fn h(a: int, a: int) -> int {
+    return a;
+}
+fn k(x: int, y: int, x: string) {
+}
+fn fine(a: int, b: int) -> int {
+    return a + b;
+}

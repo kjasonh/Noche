@@ -1,0 +1,3 @@
+print(zz);
+undefinedFn(1);
+zz = 3;

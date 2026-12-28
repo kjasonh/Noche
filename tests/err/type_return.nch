@@ -1,0 +1,9 @@
+fn a() -> int {
+    return "s";
+}
+fn b() {
+    return 1;
+}
+fn c() -> int {
+    return;
+}

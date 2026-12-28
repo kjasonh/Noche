@@ -8,7 +8,7 @@ TARGET := $(BUILD_DIR)/noche
 SRCS := $(shell find src -name '*.cpp')
 OBJS := $(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SRCS))
 
-.PHONY: all clean run
+.PHONY: all clean run test
 
 all: $(TARGET)
 
@@ -23,6 +23,10 @@ $(BUILD_DIR)/%.o: src/%.cpp
 # ./noche examples/factorial.nch 처럼 실행
 run: all
 	$(TARGET)
+
+# 회귀 테스트: tests/ok, tests/err 의 .nch 를 실행해 .expected 와 비교
+test: all
+	bash tests/run_tests.sh $(TARGET)
 
 clean:
 	rm -rf $(BUILD_DIR)

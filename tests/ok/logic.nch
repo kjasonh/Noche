@@ -1,0 +1,17 @@
+fn yes(tag: string) -> bool {
+    print("eval", tag);
+    return true;
+}
+
+fn no(tag: string) -> bool {
+    print("eval", tag);
+    return false;
+}
+
+print(no("A") && yes("B"));
+print(yes("C") || no("D"));
+print(yes("E") && yes("F"));
+print(!true, !false, !(1 < 2));
+print(1 < 2, 2 <= 2, 3 > 4, 3 >= 3, 1 == 1, 1 != 1);
+print(1.5 < 2.5, 1.0 == 1.0);
+print(true == true, true != false);

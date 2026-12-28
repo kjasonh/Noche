@@ -1,0 +1,5 @@
+let a: int = 1.5;
+let b = 1 + 2.0;
+let c: string = 5;
+let d = 1;
+d = "x";

@@ -1,0 +1,4 @@
+--- Type errors ---
+[line 2] type error: return type mismatch: expected int but got string.
+[line 5] type error: this function has no return type but returns a value.
+[line 8] type error: return with no value in a function returning int.

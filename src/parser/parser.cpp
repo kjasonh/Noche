@@ -22,7 +22,7 @@ StmtPtr Parser::declaration(bool topLevel) {
         }
         if (check(TokenType::FN)) {
             if (!topLevel) {
-                throw error(peek(), "함수는 top-level에서만 선언할 수 있습니다 (중첩/1급 함수 미지원).");
+                throw error(peek(), "functions can only be declared at top level (nested functions are not supported).");
             }
             advance();
             return funDeclaration();
@@ -37,16 +37,16 @@ StmtPtr Parser::declaration(bool topLevel) {
 
 // varDecl := "let" IDENT (":" type)? "=" expression ";"
 StmtPtr Parser::varDeclaration() {
-    Token name = consume(TokenType::IDENT, "변수 이름이 필요합니다.");
+    Token name = consume(TokenType::IDENT, "expected variable name.");
 
     TypeAnnotation type; // 기본: present = false (타입 생략)
     if (match({TokenType::COLON})) {
         type = parseType();
     }
 
-    consume(TokenType::EQUAL, "'=' 가 필요합니다. (모든 변수는 선언과 동시에 초기화해야 합니다)");
+    consume(TokenType::EQUAL, "expected '=' (every variable must be initialized at declaration).");
     ExprPtr init = expression();
-    consume(TokenType::SEMICOLON, "문장 끝에 ';' 가 필요합니다.");
+    consume(TokenType::SEMICOLON, "expected ';' after statement.");
 
     return std::make_unique<VarDeclStmt>(name, type, std::move(init));
 }
@@ -54,19 +54,19 @@ StmtPtr Parser::varDeclaration() {
 // funDecl := "fn" IDENT "(" params? ")" ("->" type)? block
 // params := param ("," param)*,  param := IDENT ":" type
 StmtPtr Parser::funDeclaration() {
-    Token name = consume(TokenType::IDENT, "함수 이름이 필요합니다.");
-    consume(TokenType::LPAREN, "함수 이름 뒤에 '(' 가 필요합니다.");
+    Token name = consume(TokenType::IDENT, "expected function name.");
+    consume(TokenType::LPAREN, "expected '(' after function name.");
 
     std::vector<Param> params;
     if (!check(TokenType::RPAREN)) {
         do {
-            Token pname = consume(TokenType::IDENT, "매개변수 이름이 필요합니다.");
-            consume(TokenType::COLON, "매개변수는 타입 명시가 필요합니다 (예: x: int).");
+            Token pname = consume(TokenType::IDENT, "expected parameter name.");
+            consume(TokenType::COLON, "parameter requires a type annotation (e.g. x: int).");
             TypeAnnotation ptype = parseType();
             params.push_back(Param{pname, ptype});
         } while (match({TokenType::COMMA}));
     }
-    consume(TokenType::RPAREN, "매개변수 목록 뒤에 ')' 가 필요합니다.");
+    consume(TokenType::RPAREN, "expected ')' after parameters.");
 
     TypeAnnotation returnType; // present=false 면 반환 타입 없음 (void 취급)
     if (match({TokenType::ARROW})) {
@@ -84,7 +84,7 @@ TypeAnnotation Parser::parseType() {
         check(TokenType::TYPE_BOOL) || check(TokenType::TYPE_STRING)) {
         t.type = advance().type;
     } else {
-        throw error(peek(), "타입 이름(int/float/bool/string)이 필요합니다.");
+        throw error(peek(), "expected type name (int/float/bool/string).");
     }
     return t;
 }
@@ -102,7 +102,7 @@ StmtPtr Parser::statement() {
 
 // ifStmt := "if" expression block ("else" block)?   (괄호 없음이 우리 언어 규칙)
 StmtPtr Parser::ifStatement() {
-    Token keyword = consume(TokenType::IF, "'if' 가 필요합니다.");
+    Token keyword = consume(TokenType::IF, "expected 'if'.");
     ExprPtr condition = expression();
     StmtPtr thenBranch = block(); // 단일 문장 생략형 금지 -> 항상 블록
 
@@ -116,7 +116,7 @@ StmtPtr Parser::ifStatement() {
 
 // whileStmt := "while" expression block
 StmtPtr Parser::whileStatement() {
-    Token keyword = consume(TokenType::WHILE, "'while' 이 필요합니다.");
+    Token keyword = consume(TokenType::WHILE, "expected 'while'.");
     ExprPtr condition = expression();
     StmtPtr body = block();
     return std::make_unique<WhileStmt>(keyword, std::move(condition), std::move(body));
@@ -124,31 +124,31 @@ StmtPtr Parser::whileStatement() {
 
 // returnStmt := "return" expression? ";"
 StmtPtr Parser::returnStatement() {
-    Token keyword = consume(TokenType::RETURN, "'return' 이 필요합니다.");
+    Token keyword = consume(TokenType::RETURN, "expected 'return'.");
     ExprPtr value = nullptr;
     if (!check(TokenType::SEMICOLON)) {
         value = expression();
     }
-    consume(TokenType::SEMICOLON, "'return' 문 끝에 ';' 가 필요합니다.");
+    consume(TokenType::SEMICOLON, "expected ';' after return statement.");
     return std::make_unique<ReturnStmt>(keyword, std::move(value));
 }
 
 // exprStmt := expression ";"
 StmtPtr Parser::exprStatement() {
     ExprPtr expr = expression();
-    consume(TokenType::SEMICOLON, "문장 끝에 ';' 가 필요합니다.");
+    consume(TokenType::SEMICOLON, "expected ';' after statement.");
     return std::make_unique<ExprStmt>(std::move(expr));
 }
 
 // block := "{" (varDecl | statement)* "}"   (블록 내부는 funDecl 불가)
 StmtPtr Parser::block() {
-    consume(TokenType::LBRACE, "'{' 가 필요합니다.");
+    consume(TokenType::LBRACE, "expected '{'.");
     std::vector<StmtPtr> statements;
     while (!check(TokenType::RBRACE) && !isAtEnd()) {
         StmtPtr stmt = declaration(/*topLevel=*/false);
         if (stmt) statements.push_back(std::move(stmt));
     }
-    consume(TokenType::RBRACE, "'}' 가 필요합니다.");
+    consume(TokenType::RBRACE, "expected '}'.");
     // unique_ptr<BlockStmt> -> StmtPtr(unique_ptr<Stmt>) 로 암묵적 변환됨
     return std::make_unique<BlockStmt>(std::move(statements));
 }
@@ -174,7 +174,7 @@ ExprPtr Parser::assignment() {
             return std::make_unique<AssignExpr>(name, std::move(value));
         }
 
-        errors_.push_back("잘못된 대입 대상입니다. (line " + std::to_string(equals.line) + ")");
+        errors_.push_back("[line " + std::to_string(equals.line) + "] error: invalid assignment target.");
     }
 
     return expr;
@@ -266,19 +266,19 @@ ExprPtr Parser::call() {
         if (!check(TokenType::RPAREN)) {
             do {
                 if (args.size() >= 255) {
-                    error(peek(), "함수 인자는 최대 255개까지만 가능합니다.");
+                    error(peek(), "a function cannot have more than 255 arguments.");
                 }
                 args.push_back(expression());
             } while (match({TokenType::COMMA}));
         }
-        Token closeParen = consume(TokenType::RPAREN, "인자 목록 뒤에 ')' 가 필요합니다.");
+        Token closeParen = consume(TokenType::RPAREN, "expected ')' after arguments.");
 
         // top-level 함수만 지원하므로 callee는 반드시 식별자여야 함
         if (auto* varExpr = dynamic_cast<VarExpr*>(expr.get())) {
             Token callee = varExpr->name;
             expr = std::make_unique<CallExpr>(callee, std::move(args));
         } else {
-            throw error(closeParen, "함수 이름만 호출할 수 있습니다 (1급 함수 미지원).");
+            throw error(closeParen, "only function names can be called (first-class functions are not supported).");
         }
     }
 
@@ -298,11 +298,11 @@ ExprPtr Parser::primary() {
 
     if (match({TokenType::LPAREN})) {
         ExprPtr expr = expression();
-        consume(TokenType::RPAREN, "')' 가 필요합니다.");
+        consume(TokenType::RPAREN, "expected ')'.");
         return std::make_unique<GroupingExpr>(std::move(expr));
     }
 
-    throw error(peek(), "표현식이 필요합니다.");
+    throw error(peek(), "expected expression.");
 }
 
 // ============ 토큰 스트림 헬퍼 ============
@@ -346,10 +346,10 @@ Token Parser::consume(TokenType type, const std::string& message) {
 
 ParseError Parser::error(const Token& token, const std::string& message) {
     std::string where = (token.type == TokenType::END_OF_FILE)
-        ? "파일 끝"
+        ? "end of file"
         : "'" + token.lexeme + "'";
-    std::string full = "[line " + std::to_string(token.line) + "] 에러: "
-                        + where + " 에서 - " + message;
+    std::string full = "[line " + std::to_string(token.line) + "] error: at "
+                        + where + ": " + message;
     return ParseError(full);
 }
 

@@ -49,11 +49,11 @@ void Interpreter::executeBlock(BlockStmt& block, Environment& blockEnv) {
 }
 
 void Interpreter::runtimeError(int line, const std::string& message) {
-    throw RuntimeError("[line " + std::to_string(line) + "] 런타임 에러: " + message);
+    throw RuntimeError("[line " + std::to_string(line) + "] runtime error: " + message);
 }
 
 void Interpreter::runtimeError(const std::string& message) {
-    throw RuntimeError("런타임 에러: " + message);
+    throw RuntimeError("runtime error: " + message);
 }
 
 bool Interpreter::isTruthy(const Value& v) {
@@ -84,7 +84,7 @@ void Interpreter::visitLiteralExpr(LiteralExpr& e) {
 void Interpreter::visitVarExpr(VarExpr& e) {
     auto found = env_->get(e.name.lexeme);
     if (!found) {
-        runtimeError(e.name.line, "정의되지 않은 변수 '" + e.name.lexeme + "' 입니다.");
+        runtimeError(e.name.line, "undefined variable '" + e.name.lexeme + "'.");
     }
     currentValue_ = *found;
 }
@@ -92,7 +92,7 @@ void Interpreter::visitVarExpr(VarExpr& e) {
 void Interpreter::visitAssignExpr(AssignExpr& e) {
     Value v = evaluate(*e.value);
     if (!env_->assign(e.name.lexeme, v)) {
-        runtimeError(e.name.line, "정의되지 않은 변수 '" + e.name.lexeme + "' 에 대입할 수 없습니다.");
+        runtimeError(e.name.line, "cannot assign to undefined variable '" + e.name.lexeme + "'.");
     }
     currentValue_ = v;
 }
@@ -119,7 +119,7 @@ void Interpreter::visitUnaryExpr(UnaryExpr& e) {
     if (e.op.type == TokenType::MINUS) {
         if (std::holds_alternative<int64_t>(right)) { currentValue_ = -std::get<int64_t>(right); return; }
         if (std::holds_alternative<double>(right)) { currentValue_ = -std::get<double>(right); return; }
-        runtimeError(e.op.line, "단항 '-' 는 숫자에만 사용할 수 있습니다.");
+        runtimeError(e.op.line, "unary '-' requires a number.");
     }
 
     if (e.op.type == TokenType::BANG) {
@@ -127,7 +127,7 @@ void Interpreter::visitUnaryExpr(UnaryExpr& e) {
         return;
     }
 
-    runtimeError(e.op.line, "알 수 없는 단항 연산자입니다.");
+    runtimeError(e.op.line, "unknown unary operator.");
 }
 
 void Interpreter::visitBinaryExpr(BinaryExpr& e) {
@@ -144,21 +144,21 @@ void Interpreter::visitBinaryExpr(BinaryExpr& e) {
             if (bothInt) { currentValue_ = std::get<int64_t>(left) + std::get<int64_t>(right); return; }
             if (bothFloat) { currentValue_ = std::get<double>(left) + std::get<double>(right); return; }
             if (bothString) { currentValue_ = std::get<std::string>(left) + std::get<std::string>(right); return; }
-            runtimeError(e.op.line, "'+' 피연산자 타입이 올바르지 않습니다.");
+            runtimeError(e.op.line, "invalid operand types for '+'.");
 
         case TokenType::MINUS:
             if (bothInt) { currentValue_ = std::get<int64_t>(left) - std::get<int64_t>(right); return; }
             if (bothFloat) { currentValue_ = std::get<double>(left) - std::get<double>(right); return; }
-            runtimeError(e.op.line, "'-' 피연산자 타입이 올바르지 않습니다.");
+            runtimeError(e.op.line, "invalid operand types for '-'.");
 
         case TokenType::STAR:
             if (bothInt) { currentValue_ = std::get<int64_t>(left) * std::get<int64_t>(right); return; }
             if (bothFloat) { currentValue_ = std::get<double>(left) * std::get<double>(right); return; }
-            runtimeError(e.op.line, "'*' 피연산자 타입이 올바르지 않습니다.");
+            runtimeError(e.op.line, "invalid operand types for '*'.");
 
         case TokenType::SLASH:
             if (bothInt) {
-                if (std::get<int64_t>(right) == 0) runtimeError(e.op.line, "정수 나눗셈에서 0으로 나눌 수 없습니다.");
+                if (std::get<int64_t>(right) == 0) runtimeError(e.op.line, "integer division by zero.");
                 currentValue_ = std::get<int64_t>(left) / std::get<int64_t>(right);
                 return;
             }
@@ -166,35 +166,35 @@ void Interpreter::visitBinaryExpr(BinaryExpr& e) {
                 currentValue_ = std::get<double>(left) / std::get<double>(right);
                 return;
             }
-            runtimeError(e.op.line, "'/' 피연산자 타입이 올바르지 않습니다.");
+            runtimeError(e.op.line, "invalid operand types for '/'.");
 
         case TokenType::PERCENT:
             if (bothInt) {
-                if (std::get<int64_t>(right) == 0) runtimeError(e.op.line, "'%' 연산에서 0으로 나눌 수 없습니다.");
+                if (std::get<int64_t>(right) == 0) runtimeError(e.op.line, "integer modulo by zero.");
                 currentValue_ = std::get<int64_t>(left) % std::get<int64_t>(right);
                 return;
             }
-            runtimeError(e.op.line, "'%' 는 int 끼리만 사용할 수 있습니다.");
+            runtimeError(e.op.line, "'%' requires int operands.");
 
         case TokenType::LESS:
             if (bothInt) { currentValue_ = std::get<int64_t>(left) < std::get<int64_t>(right); return; }
             if (bothFloat) { currentValue_ = std::get<double>(left) < std::get<double>(right); return; }
-            runtimeError(e.op.line, "'<' 비교 타입이 올바르지 않습니다.");
+            runtimeError(e.op.line, "invalid operand types for '<'.");
 
         case TokenType::LESS_EQUAL:
             if (bothInt) { currentValue_ = std::get<int64_t>(left) <= std::get<int64_t>(right); return; }
             if (bothFloat) { currentValue_ = std::get<double>(left) <= std::get<double>(right); return; }
-            runtimeError(e.op.line, "'<=' 비교 타입이 올바르지 않습니다.");
+            runtimeError(e.op.line, "invalid operand types for '<='.");
 
         case TokenType::GREATER:
             if (bothInt) { currentValue_ = std::get<int64_t>(left) > std::get<int64_t>(right); return; }
             if (bothFloat) { currentValue_ = std::get<double>(left) > std::get<double>(right); return; }
-            runtimeError(e.op.line, "'>' 비교 타입이 올바르지 않습니다.");
+            runtimeError(e.op.line, "invalid operand types for '>'.");
 
         case TokenType::GREATER_EQUAL:
             if (bothInt) { currentValue_ = std::get<int64_t>(left) >= std::get<int64_t>(right); return; }
             if (bothFloat) { currentValue_ = std::get<double>(left) >= std::get<double>(right); return; }
-            runtimeError(e.op.line, "'>=' 비교 타입이 올바르지 않습니다.");
+            runtimeError(e.op.line, "invalid operand types for '>='.");
 
         case TokenType::EQUAL_EQUAL:
             currentValue_ = valuesEqual(left, right);
@@ -205,7 +205,7 @@ void Interpreter::visitBinaryExpr(BinaryExpr& e) {
             return;
 
         default:
-            runtimeError(e.op.line, "알 수 없는 이항 연산자입니다.");
+            runtimeError(e.op.line, "unknown binary operator.");
     }
 }
 
@@ -224,7 +224,7 @@ void Interpreter::visitCallExpr(CallExpr& e) {
 
     auto it = functions_.find(e.callee.lexeme);
     if (it == functions_.end()) {
-        runtimeError(e.callee.line, "정의되지 않은 함수 '" + e.callee.lexeme + "' 입니다.");
+        runtimeError(e.callee.line, "undefined function '" + e.callee.lexeme + "'.");
     }
     FuncDeclStmt* fn = it->second;
 

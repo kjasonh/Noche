@@ -15,11 +15,11 @@ void TypeChecker::collectFunctionSignatures(const std::vector<StmtPtr>& statemen
     for (auto& stmt : statements) {
         if (auto* fn = dynamic_cast<FuncDeclStmt*>(stmt.get())) {
             if (fn->name.lexeme == "print") {
-                error(fn->name.line, "'print' 는 내장 함수 이름이라 재정의할 수 없습니다.");
+                error(fn->name.line, "'print' is a built-in function and cannot be redefined.");
                 continue;
             }
             if (functions_.find(fn->name.lexeme) != functions_.end()) {
-                error(fn->name.line, "함수 '" + fn->name.lexeme + "' 가 이미 정의되어 있습니다.");
+                error(fn->name.line, "function '" + fn->name.lexeme + "' is already defined.");
                 continue;
             }
             FunctionSignature sig;
@@ -33,7 +33,7 @@ void TypeChecker::collectFunctionSignatures(const std::vector<StmtPtr>& statemen
 }
 
 void TypeChecker::error(int line, const std::string& message) {
-    errors_.push_back("[line " + std::to_string(line) + "] 타입 에러: " + message);
+    errors_.push_back("[line " + std::to_string(line) + "] type error: " + message);
 }
 
 ValueType TypeChecker::typeOf(Expr& e) {
@@ -69,7 +69,7 @@ void TypeChecker::visitLiteralExpr(LiteralExpr& e) {
 void TypeChecker::visitVarExpr(VarExpr& e) {
     auto found = symbols_.lookup(e.name.lexeme);
     if (!found) {
-        error(e.name.line, "정의되지 않은 변수 '" + e.name.lexeme + "' 입니다.");
+        error(e.name.line, "undefined variable '" + e.name.lexeme + "'.");
         currentExprType_ = ValueType::UNKNOWN;
         return;
     }
@@ -80,13 +80,13 @@ void TypeChecker::visitAssignExpr(AssignExpr& e) {
     ValueType valueType = typeOf(*e.value);
     auto found = symbols_.lookup(e.name.lexeme);
     if (!found) {
-        error(e.name.line, "정의되지 않은 변수 '" + e.name.lexeme + "' 에 대입할 수 없습니다.");
+        error(e.name.line, "cannot assign to undefined variable '" + e.name.lexeme + "'.");
         currentExprType_ = ValueType::UNKNOWN;
         return;
     }
     if (*found != valueType && valueType != ValueType::UNKNOWN) {
-        error(e.name.line, "변수 '" + e.name.lexeme + "' 는 " + valueTypeToString(*found) +
-              " 타입인데 " + valueTypeToString(valueType) + " 값을 대입하려 합니다.");
+        error(e.name.line, "variable '" + e.name.lexeme + "' has type " + valueTypeToString(*found) +
+              " but is assigned a " + valueTypeToString(valueType) + " value.");
     }
     currentExprType_ = *found;
 }
@@ -109,7 +109,7 @@ void TypeChecker::visitBinaryExpr(BinaryExpr& e) {
                 return;
             }
             if (!eitherUnknown) {
-                error(e.op.line, "'+' 는 같은 타입의 숫자끼리, 혹은 문자열끼리만 사용할 수 있습니다 (" +
+                error(e.op.line, "'+' requires two numbers of the same type or two strings (" +
                       valueTypeToString(lt) + " + " + valueTypeToString(rt) + ").");
             }
             currentExprType_ = ValueType::UNKNOWN;
@@ -124,8 +124,8 @@ void TypeChecker::visitBinaryExpr(BinaryExpr& e) {
                 return;
             }
             if (!eitherUnknown) {
-                error(e.op.line, "'" + e.op.lexeme + "' 는 같은 숫자 타입끼리만 사용할 수 있습니다 (" +
-                      valueTypeToString(lt) + " " + e.op.lexeme + " " + valueTypeToString(rt) + "). 암시적 형변환은 없습니다.");
+                error(e.op.line, "'" + e.op.lexeme + "' requires two numbers of the same type (" +
+                      valueTypeToString(lt) + " " + e.op.lexeme + " " + valueTypeToString(rt) + "). There are no implicit conversions.");
             }
             currentExprType_ = ValueType::UNKNOWN;
             return;
@@ -139,7 +139,7 @@ void TypeChecker::visitBinaryExpr(BinaryExpr& e) {
                 return;
             }
             if (!eitherUnknown) {
-                error(e.op.line, "'" + e.op.lexeme + "' 비교는 같은 숫자 타입끼리만 가능합니다.");
+                error(e.op.line, "'" + e.op.lexeme + "' comparison requires two numbers of the same type.");
             }
             currentExprType_ = ValueType::BOOL;
             return;
@@ -147,7 +147,7 @@ void TypeChecker::visitBinaryExpr(BinaryExpr& e) {
         case TokenType::EQUAL_EQUAL:
         case TokenType::BANG_EQUAL:
             if (lt != rt && !eitherUnknown) {
-                error(e.op.line, "서로 다른 타입은 비교할 수 없습니다 (" +
+                error(e.op.line, "cannot compare values of different types (" +
                       valueTypeToString(lt) + " vs " + valueTypeToString(rt) + ").");
             }
             currentExprType_ = ValueType::BOOL;
@@ -164,7 +164,7 @@ void TypeChecker::visitLogicalExpr(LogicalExpr& e) {
     ValueType rt = typeOf(*e.right);
     if ((lt != ValueType::BOOL && lt != ValueType::UNKNOWN) ||
         (rt != ValueType::BOOL && rt != ValueType::UNKNOWN)) {
-        error(e.op.line, "'" + e.op.lexeme + "' 는 bool 값끼리만 사용할 수 있습니다.");
+        error(e.op.line, "'" + e.op.lexeme + "' requires bool operands.");
     }
     currentExprType_ = ValueType::BOOL;
 }
@@ -174,7 +174,7 @@ void TypeChecker::visitUnaryExpr(UnaryExpr& e) {
 
     if (e.op.type == TokenType::MINUS) {
         if (!isNumeric(rt) && rt != ValueType::UNKNOWN) {
-            error(e.op.line, "단항 '-' 는 숫자 타입에만 사용할 수 있습니다.");
+            error(e.op.line, "unary '-' requires a numeric type.");
             currentExprType_ = ValueType::UNKNOWN;
             return;
         }
@@ -184,7 +184,7 @@ void TypeChecker::visitUnaryExpr(UnaryExpr& e) {
 
     if (e.op.type == TokenType::BANG) {
         if (rt != ValueType::BOOL && rt != ValueType::UNKNOWN) {
-            error(e.op.line, "'!' 는 bool 타입에만 사용할 수 있습니다.");
+            error(e.op.line, "'!' requires a bool.");
             currentExprType_ = ValueType::UNKNOWN;
             return;
         }
@@ -207,23 +207,23 @@ void TypeChecker::visitCallExpr(CallExpr& e) {
 
     auto it = functions_.find(e.callee.lexeme);
     if (it == functions_.end()) {
-        error(e.callee.line, "정의되지 않은 함수 '" + e.callee.lexeme + "' 입니다.");
+        error(e.callee.line, "undefined function '" + e.callee.lexeme + "'.");
         currentExprType_ = ValueType::UNKNOWN;
         return;
     }
 
     const FunctionSignature& sig = it->second;
     if (sig.paramTypes.size() != e.arguments.size()) {
-        error(e.callee.line, "함수 '" + e.callee.lexeme + "' 는 인자 " +
-              std::to_string(sig.paramTypes.size()) + "개가 필요한데 " +
-              std::to_string(e.arguments.size()) + "개를 전달했습니다.");
+        error(e.callee.line, "function '" + e.callee.lexeme + "' expects " +
+              std::to_string(sig.paramTypes.size()) + " argument(s) but got " +
+              std::to_string(e.arguments.size()) + ".");
     } else {
         for (size_t i = 0; i < e.arguments.size(); i++) {
             ValueType argType = typeOf(*e.arguments[i]);
             if (argType != sig.paramTypes[i] && argType != ValueType::UNKNOWN) {
-                error(e.callee.line, "함수 '" + e.callee.lexeme + "' 의 " + std::to_string(i + 1) +
-                      "번째 인자는 " + valueTypeToString(sig.paramTypes[i]) + " 타입이어야 하는데 " +
-                      valueTypeToString(argType) + " 를 전달했습니다.");
+                error(e.callee.line, "function '" + e.callee.lexeme + "' argument " + std::to_string(i + 1) +
+                      " must be " + valueTypeToString(sig.paramTypes[i]) + " but got " +
+                      valueTypeToString(argType) + ".");
             }
         }
     }
@@ -248,16 +248,16 @@ void TypeChecker::visitVarDeclStmt(VarDeclStmt& s) {
     if (s.type.present) {
         declaredType = fromTypeAnnotation(s.type);
         if (declaredType != initType && initType != ValueType::UNKNOWN) {
-            error(s.name.line, "변수 '" + s.name.lexeme + "' 의 타입은 " +
-                  valueTypeToString(declaredType) + " 인데 초기값은 " +
-                  valueTypeToString(initType) + " 입니다.");
+            error(s.name.line, "variable '" + s.name.lexeme + "' is declared as " +
+                  valueTypeToString(declaredType) + " but its initializer is " +
+                  valueTypeToString(initType) + ".");
         }
     } else {
         declaredType = initType; // 타입 생략 시 초기값으로부터 추론
     }
 
     if (!symbols_.declare(s.name.lexeme, declaredType)) {
-        error(s.name.line, "변수 '" + s.name.lexeme + "' 가 이미 이 스코프에 선언되어 있습니다.");
+        error(s.name.line, "variable '" + s.name.lexeme + "' is already declared in this scope.");
     }
 }
 
@@ -272,7 +272,7 @@ void TypeChecker::visitBlockStmt(BlockStmt& s) {
 void TypeChecker::visitIfStmt(IfStmt& s) {
     ValueType condType = typeOf(*s.condition);
     if (condType != ValueType::BOOL && condType != ValueType::UNKNOWN) {
-        error(s.keyword.line, "if 조건은 bool 타입이어야 하는데 " + valueTypeToString(condType) + " 입니다.");
+        error(s.keyword.line, "if condition must be bool but got " + valueTypeToString(condType) + ".");
     }
     s.thenBranch->accept(*this);
     if (s.elseBranch) {
@@ -283,7 +283,7 @@ void TypeChecker::visitIfStmt(IfStmt& s) {
 void TypeChecker::visitWhileStmt(WhileStmt& s) {
     ValueType condType = typeOf(*s.condition);
     if (condType != ValueType::BOOL && condType != ValueType::UNKNOWN) {
-        error(s.keyword.line, "while 조건은 bool 타입이어야 하는데 " + valueTypeToString(condType) + " 입니다.");
+        error(s.keyword.line, "while condition must be bool but got " + valueTypeToString(condType) + ".");
     }
     s.body->accept(*this);
 }
@@ -306,19 +306,19 @@ void TypeChecker::visitFuncDeclStmt(FuncDeclStmt& s) {
 
 void TypeChecker::visitReturnStmt(ReturnStmt& s) {
     if (functionDepth_ == 0) {
-        error(s.keyword.line, "함수 밖에서 'return' 을 사용할 수 없습니다.");
+        error(s.keyword.line, "'return' outside of a function.");
     }
 
     if (s.value) {
         ValueType t = typeOf(*s.value);
         if (currentFunctionReturnType_ == ValueType::VOID) {
-            error(s.keyword.line, "이 함수는 반환 타입이 없는데 값을 반환하려 합니다.");
+            error(s.keyword.line, "this function has no return type but returns a value.");
         } else if (t != currentFunctionReturnType_ && t != ValueType::UNKNOWN) {
-            error(s.keyword.line, "반환 타입 불일치: " + valueTypeToString(currentFunctionReturnType_) +
-                  " 를 반환해야 하는데 " + valueTypeToString(t) + " 를 반환하려 합니다.");
+            error(s.keyword.line, "return type mismatch: expected " + valueTypeToString(currentFunctionReturnType_) +
+                  " but got " + valueTypeToString(t) + ".");
         }
     } else if (currentFunctionReturnType_ != ValueType::VOID) {
-        error(s.keyword.line, "이 함수는 " + valueTypeToString(currentFunctionReturnType_) +
-              " 값을 반환해야 합니다.");
+        error(s.keyword.line, "return with no value in a function returning " + valueTypeToString(currentFunctionReturnType_) +
+              ".");
     }
 }

@@ -12,7 +12,7 @@ int main(int argc, char* argv[]) {
     if (argc >= 2) {
         std::ifstream file(argv[1]);
         if (!file) {
-            std::cerr << "파일을 열 수 없습니다: " << argv[1] << std::endl;
+            std::cerr << "cannot open file: " << argv[1] << std::endl;
             return 1;
         }
         std::stringstream buf;
@@ -27,7 +27,7 @@ int main(int argc, char* argv[]) {
     Lexer lexer(source);
     std::vector<Token> tokens = lexer.scanTokens();
     if (!lexer.getErrors().empty()) {
-        std::cerr << "--- Lexer 에러 ---\n";
+        std::cerr << "--- Lexer errors ---\n";
         for (const auto& [line, msg] : lexer.getErrors()) {
             std::cerr << "line " << line << ": " << msg << std::endl;
         }
@@ -38,7 +38,7 @@ int main(int argc, char* argv[]) {
     Parser parser(tokens);
     std::vector<StmtPtr> statements = parser.parse();
     if (!parser.getErrors().empty()) {
-        std::cerr << "--- Parser 에러 ---\n";
+        std::cerr << "--- Parser errors ---\n";
         for (const auto& msg : parser.getErrors()) {
             std::cerr << msg << std::endl;
         }
@@ -48,7 +48,7 @@ int main(int argc, char* argv[]) {
     // 3. Semantic Analysis
     TypeChecker typeChecker;
     if (!typeChecker.check(statements)) {
-        std::cerr << "--- 타입 에러 ---\n";
+        std::cerr << "--- Type errors ---\n";
         for (const auto& msg : typeChecker.getErrors()) {
             std::cerr << msg << std::endl;
         }
@@ -60,7 +60,7 @@ int main(int argc, char* argv[]) {
     try {
         interpreter.run(statements);
     } catch (const RuntimeError& e) {
-        std::cerr << "--- 런타임 에러 ---\n" << e.what() << std::endl;
+        std::cerr << "--- Runtime error ---\n" << e.what() << std::endl;
         return 1;
     }
 

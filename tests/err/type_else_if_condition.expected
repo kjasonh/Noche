@@ -1,0 +1,3 @@
+--- Type errors ---
+[line 4] type error: if condition must be bool but got int.
+[line 6] type error: if condition must be bool but got string.

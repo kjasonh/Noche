@@ -100,7 +100,8 @@ StmtPtr Parser::statement() {
     return exprStatement();
 }
 
-// ifStmt := "if" expression block ("else" block)?   (괄호 없음이 우리 언어 규칙)
+// ifStmt := "if" expression block ("else" (ifStmt | block))?   (괄호 없음이 우리 언어 규칙)
+// else if 는 별도 문법이 아니라, else 의 갈래로 ifStmt 가 다시 오는 재귀 규칙이다.
 StmtPtr Parser::ifStatement() {
     Token keyword = consume(TokenType::IF, "expected 'if'.");
     ExprPtr condition = expression();
@@ -108,7 +109,13 @@ StmtPtr Parser::ifStatement() {
 
     StmtPtr elseBranch = nullptr;
     if (match({TokenType::ELSE})) {
-        elseBranch = block();
+        if (check(TokenType::IF)) {
+            elseBranch = ifStatement(); // else if: else 아래에 if 문이 중첩된 AST 가 된다
+        } else if (check(TokenType::LBRACE)) {
+            elseBranch = block();
+        } else {
+            throw error(peek(), "expected 'if' or '{' after 'else'.");
+        }
     }
 
     return std::make_unique<IfStmt>(keyword, std::move(condition), std::move(thenBranch), std::move(elseBranch));

@@ -1,0 +1,48 @@
+fn grade(score: int) -> string {
+    if score >= 90 {
+        return "A";
+    } else if score >= 80 {
+        return "B";
+    } else if score >= 70 {
+        return "C";
+    } else {
+        return "F";
+    }
+}
+print(grade(95), grade(85), grade(75), grade(10));
+
+fn sign(x: int) {
+    if x < 0 {
+        print("negative");
+    } else if x == 0 {
+        print("zero");
+    } else if x > 0 {
+        print("positive");
+    }
+}
+sign(-3);
+sign(0);
+sign(8);
+
+// a chain without a final else: nothing runs when no branch matches
+let n = 5;
+if n == 1 { print("one"); } else if n == 2 { print("two"); }
+print("after chain");
+
+// else if inside an else block
+if n > 100 {
+    print("big");
+} else {
+    if n > 3 { print("medium"); } else if n > 0 { print("small"); }
+}
+
+// later conditions are not evaluated once a branch was taken
+fn yes(tag: string) -> bool {
+    print("eval", tag);
+    return true;
+}
+fn no(tag: string) -> bool {
+    print("eval", tag);
+    return false;
+}
+if no("A") { print("a"); } else if yes("B") { print("b"); } else if yes("C") { print("c"); }

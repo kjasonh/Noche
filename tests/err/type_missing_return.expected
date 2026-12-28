@@ -4,3 +4,5 @@
 [line 11] type error: function 'oneBranch' does not return a value on all paths.
 [line 19] type error: function 'loopOnly' does not return a value on all paths.
 [line 25] type error: function 'emptyBody' does not return a value on all paths.
+[line 32] type error: function 'chainNoElse' does not return a value on all paths.
+[line 37] type error: function 'chainBranchMissing' does not return a value on all paths.

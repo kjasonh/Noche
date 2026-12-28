@@ -45,3 +45,10 @@ print(inBlock(1));
 print(nestedElse(0), nestedElse(7), nestedElse(-7));
 voidFn(1);
 print(unreachable(9));
+
+fn chain(x: int) -> string {
+    if x < 0 { return "neg"; }
+    else if x == 0 { return "zero"; }
+    else { return "pos"; }
+}
+print(chain(-1), chain(0), chain(1));

@@ -1,0 +1,7 @@
+fn forever(n: int) -> int {
+    return forever(n + 1);
+}
+
+print("start");
+print(forever(0));
+print("unreachable");

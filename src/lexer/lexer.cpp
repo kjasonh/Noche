@@ -191,10 +191,18 @@ void Lexer::scanNumber() {
     }
 
     std::string text = source_.substr(start_, current_ - start_);
-    if (isFloat) {
-        addToken(TokenType::LITERAL_FLOAT, std::stod(text));
-    } else {
-        addToken(TokenType::LITERAL_INT, static_cast<int64_t>(std::stoll(text)));
+    // 범위를 넘는 리터럴은 stoll/stod 가 std::out_of_range 를 던진다.
+    // 프로그램이 죽지 않도록 잡아서 렉서 에러로 보고하고, 토큰은 만들지 않는다.
+    try {
+        if (isFloat) {
+            addToken(TokenType::LITERAL_FLOAT, std::stod(text));
+        } else {
+            addToken(TokenType::LITERAL_INT, static_cast<int64_t>(std::stoll(text)));
+        }
+    } catch (const std::out_of_range&) {
+        std::string shown = text.size() > 24 ? text.substr(0, 24) + "..." : text;
+        reportError(std::string("error: ") + (isFloat ? "float" : "integer") +
+                    " literal out of range: " + shown);
     }
 }
 

@@ -1,0 +1,3 @@
+--- Lexer errors ---
+line 1: error: integer literal out of range: 99999999999999999999
+line 2: error: float literal out of range: 100000000000000000000000...

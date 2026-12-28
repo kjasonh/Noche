@@ -51,6 +51,10 @@ public:
     void visitReturnStmt(ReturnStmt&) override;
 
 private:
+    // 재귀가 너무 깊어져 C++ 스택이 넘치기 전에 런타임 에러로 막는다.
+    static constexpr int kMaxCallDepth = 1000;
+    int callDepth_ = 0;
+
     Environment globals_;
     Environment* env_; // 현재 활성 스코프 (블록/함수 호출에 따라 바뀜)
     std::unordered_map<std::string, FuncDeclStmt*> functions_; // top-level 함수만 있으므로 이름->AST 매핑으로 충분

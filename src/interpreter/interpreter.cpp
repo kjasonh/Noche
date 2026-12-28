@@ -1,5 +1,15 @@
 #include "interpreter/interpreter.h"
 #include <iostream>
+#include <limits>
+
+namespace {
+// 함수 호출 깊이를 1 올렸다가, 정상 종료든 예외든 빠져나갈 때 반드시 되돌린다.
+struct CallDepthGuard {
+    int& depth;
+    explicit CallDepthGuard(int& d) : depth(d) { ++depth; }
+    ~CallDepthGuard() { --depth; }
+};
+}
 
 Interpreter::Interpreter() : globals_(nullptr), env_(&globals_) {}
 
@@ -159,6 +169,9 @@ void Interpreter::visitBinaryExpr(BinaryExpr& e) {
         case TokenType::SLASH:
             if (bothInt) {
                 if (std::get<int64_t>(right) == 0) runtimeError(e.op.line, "integer division by zero.");
+                // INT64_MIN / -1 은 결과가 int64 범위를 넘어 CPU 가 트랩(SIGFPE)을 일으킨다
+                if (std::get<int64_t>(left) == std::numeric_limits<int64_t>::min() &&
+                    std::get<int64_t>(right) == -1) runtimeError(e.op.line, "integer overflow.");
                 currentValue_ = std::get<int64_t>(left) / std::get<int64_t>(right);
                 return;
             }
@@ -171,6 +184,8 @@ void Interpreter::visitBinaryExpr(BinaryExpr& e) {
         case TokenType::PERCENT:
             if (bothInt) {
                 if (std::get<int64_t>(right) == 0) runtimeError(e.op.line, "integer modulo by zero.");
+                if (std::get<int64_t>(left) == std::numeric_limits<int64_t>::min() &&
+                    std::get<int64_t>(right) == -1) runtimeError(e.op.line, "integer overflow.");
                 currentValue_ = std::get<int64_t>(left) % std::get<int64_t>(right);
                 return;
             }
@@ -233,6 +248,11 @@ void Interpreter::visitCallExpr(CallExpr& e) {
     for (auto& argExpr : e.arguments) {
         argVals.push_back(evaluate(*argExpr));
     }
+
+    if (callDepth_ >= kMaxCallDepth) {
+        runtimeError(e.callee.line, "maximum call depth exceeded (" + std::to_string(kMaxCallDepth) + ").");
+    }
+    CallDepthGuard depthGuard(callDepth_);
 
     // 클로저 없음: 호출 시점의 지역 환경이 아니라 항상 전역(globals_)만 부모로 삼는다.
     Environment callEnv(&globals_);

@@ -1,0 +1,3 @@
+print("a\qb");
+let s = "tab\xend";
+print("ok\n");

@@ -159,7 +159,7 @@ void Lexer::scanString() {
                 case '"': value += '"'; break;
                 case '\\': value += '\\'; break;
                 default:
-                    reportError(std::string("error: unexpected escape sequence") + esc);
+                    reportError(std::string("error: unexpected escape sequence '\\") + esc + "'");
             }
             continue;
         }

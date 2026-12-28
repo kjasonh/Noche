@@ -1,0 +1,3 @@
+--- Lexer errors ---
+line 1: error: unexpected escape sequence '\q'
+line 2: error: unexpected escape sequence '\x'

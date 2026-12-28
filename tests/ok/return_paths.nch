@@ -1,0 +1,47 @@
+fn bothBranches(x: int) -> int {
+    if x > 0 { return 1; } else { return -1; }
+}
+
+fn nested(x: int, y: int) -> string {
+    if x > 0 {
+        if y > 0 { return "both"; } else { return "x only"; }
+    } else {
+        return "not x";
+    }
+}
+
+fn afterIf(x: int) -> int {
+    if x > 0 { print("positive"); }
+    return x * 2;
+}
+
+fn inBlock(x: int) -> int {
+    {
+        return x + 1;
+    }
+}
+
+fn nestedElse(x: int) -> int {
+    if x == 0 {
+        return 0;
+    } else {
+        if x > 0 { return 1; } else { return -1; }
+    }
+}
+
+fn voidFn(x: int) {
+    if x > 0 { print("void ok"); }
+}
+
+fn unreachable(x: int) -> int {
+    return x;
+    print("never");
+}
+
+print(bothBranches(5), bothBranches(-5));
+print(nested(1, 1), nested(1, -1), nested(-1, 0));
+print(afterIf(3), afterIf(-3));
+print(inBlock(1));
+print(nestedElse(0), nestedElse(7), nestedElse(-7));
+voidFn(1);
+print(unreachable(9));

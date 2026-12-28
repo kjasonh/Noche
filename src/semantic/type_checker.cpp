@@ -56,6 +56,27 @@ bool TypeChecker::isNumeric(ValueType t) {
     return t == ValueType::INT || t == ValueType::FLOAT;
 }
 
+// 문장 s 를 실행하면 반드시 return 에 도달하는지 판정한다 (return 누락 검사용).
+//  - return : 예
+//  - 블록   : 문장 중 하나라도 항상 반환하면 예
+//  - if     : else 가 있고 두 갈래가 모두 항상 반환할 때만 예
+//  - while 과 그 외 문장 : 아니오 (조건을 계산하지 않는 보수적 판정, while true 도 아니오)
+bool TypeChecker::alwaysReturns(const Stmt& s) {
+    if (dynamic_cast<const ReturnStmt*>(&s)) return true;
+    if (auto* block = dynamic_cast<const BlockStmt*>(&s)) {
+        for (auto& stmt : block->statements) {
+            if (alwaysReturns(*stmt)) return true;
+        }
+        return false;
+    }
+    if (auto* ifStmt = dynamic_cast<const IfStmt*>(&s)) {
+        return ifStmt->elseBranch &&
+               alwaysReturns(*ifStmt->thenBranch) &&
+               alwaysReturns(*ifStmt->elseBranch);
+    }
+    return false;
+}
+
 // ============ 표현식 ============
 
 void TypeChecker::visitLiteralExpr(LiteralExpr& e) {
@@ -322,6 +343,11 @@ void TypeChecker::visitFuncDeclStmt(FuncDeclStmt& s) {
     }
     s.body->accept(*this); // BlockStmt라 내부에서 스코프를 한 번 더 열지만 문제 없음
     symbols_.popScope();
+
+    // 반환 타입이 있는 함수는 모든 실행 경로가 값을 반환해야 한다
+    if (currentFunctionReturnType_ != ValueType::VOID && !alwaysReturns(*s.body)) {
+        error(s.name.line, "function '" + s.name.lexeme + "' does not return a value on all paths.");
+    }
 
     functionDepth_--;
     currentFunctionReturnType_ = previousReturnType;

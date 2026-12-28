@@ -1,0 +1,30 @@
+fn noReturn(x: int) -> int {
+    print(x);
+}
+
+fn ifOnly(x: int) -> int {
+    if x > 0 {
+        return 1;
+    }
+}
+
+fn oneBranch(x: int) -> int {
+    if x > 0 {
+        return 1;
+    } else {
+        print(x);
+    }
+}
+
+fn loopOnly(x: int) -> int {
+    while x > 0 {
+        return x;
+    }
+}
+
+fn emptyBody() -> bool {
+}
+
+fn fine(x: int) -> int {
+    if x > 0 { return 1; } else { return 2; }
+}

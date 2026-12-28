@@ -67,4 +67,7 @@ private:
 
     static ValueType fromTypeAnnotation(const TypeAnnotation& t); // present=false는 VOID로 취급
     static bool isNumeric(ValueType t);
+
+    // 문장을 실행하면 반드시 return 에 도달하는지 (모든 실행 경로가 반환하는지)
+    static bool alwaysReturns(const Stmt& s);
 };

@@ -1,0 +1,6 @@
+--- Type errors ---
+[line 1] type error: function 'noReturn' does not return a value on all paths.
+[line 5] type error: function 'ifOnly' does not return a value on all paths.
+[line 11] type error: function 'oneBranch' does not return a value on all paths.
+[line 19] type error: function 'loopOnly' does not return a value on all paths.
+[line 25] type error: function 'emptyBody' does not return a value on all paths.

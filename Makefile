@@ -20,9 +20,10 @@ $(BUILD_DIR)/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# ./noche examples/factorial.nch 처럼 실행
+# build/noche $(FILE) 로 실행. 다른 파일은 make run FILE=path/to/program.nch
+FILE ?= examples/factorial.nch
 run: all
-	$(TARGET)
+	$(TARGET) $(FILE)
 
 # 회귀 테스트: tests/ok, tests/err 의 .nch 를 실행해 .expected 와 비교
 test: all

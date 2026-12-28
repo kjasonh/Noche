@@ -20,6 +20,7 @@ int main(int argc, char* argv[]) {
         source = buf.str();
     } 
     else {
+        std::cerr << "usage: noche <file.nch>" << std::endl;
         return 1;
     }
 
